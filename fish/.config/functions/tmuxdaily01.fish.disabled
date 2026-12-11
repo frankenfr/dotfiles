@@ -1,0 +1,26 @@
+function tmuxdaily01 --description 'Start (or attach to) the daily Work tmux session'
+    # Variables
+    set -l nowdate (date +'%d-%m-%Y')
+    set -l work_dir ~/Projects
+    set -l session Work
+
+    # Only create the tmux session if it doesn't already exist
+    if not tmux has-session -t $session 2>/dev/null
+        # Start a new detached session, starting in the work directory
+        tmux new-session -d -s $session -c $work_dir
+        echo "Created session: $session ($nowdate)"
+
+        # Split the window vertically (top/bottom), new pane also in work dir
+        tmux split-window -v -t $session -c $work_dir
+
+        # Focus the top pane
+        tmux select-pane -t $session:.0
+    end
+
+    # Attach, or switch if we're already inside tmux
+    if set -q TMUX
+        tmux switch-client -t $session
+    else
+        tmux attach-session -t $session
+    end
+end

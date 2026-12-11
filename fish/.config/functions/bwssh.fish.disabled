@@ -1,0 +1,44 @@
+function bwssh --description "Load an SSH private key from Bitwarden into ssh-agent"
+    if test (count $argv) -lt 1
+        echo "Usage: bwssh <item name>"
+        return 1
+    end
+    if test -z "$BW_SESSION"
+        echo "No active session. Run bwunlock first."
+        return 1
+    end
+
+    # Ensure ssh-agent is running
+    if not set -q SSH_AUTH_SOCK
+        echo "Starting ssh-agent..."
+        eval (ssh-agent -c)
+    end
+
+    # Look up the raw item JSON (works whether it's a native SSH Key item
+    # or an older Secure-Note-based key). JSON is whitespace-agnostic so
+    # it's safe to hold in a variable even though Fish reflows newlines.
+    set -l item_json (bw get item $argv[1] --session $BW_SESSION 2>/dev/null)
+
+    if test -z "$item_json"
+        echo "Item '$argv[1]' not found in vault."
+        return 1
+    end
+
+    set -l item_type (echo $item_json | jq -r '.type')
+
+    # IMPORTANT: never assign the multi-line private key to a Fish
+    # variable -- Fish command substitution splits output into a list on
+    # newlines, and re-echoing a list joins it back with spaces, which
+    # corrupts the PEM structure. Pipe it straight through instead.
+    if test "$item_type" = "5"
+        echo $item_json | jq -r '.sshKey.privateKey' | ssh-add -
+    else
+        echo $item_json | jq -r '.notes' | ssh-add -
+    end
+
+    if test $status -eq 0
+        echo "SSH key '$argv[1]' loaded into ssh-agent."
+    else
+        echo "Failed to load SSH key. Ensure the item exists and contains a valid private key."
+    end
+end

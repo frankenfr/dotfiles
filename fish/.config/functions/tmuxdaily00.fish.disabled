@@ -1,0 +1,35 @@
+function tmuxdaily --description 'Start (or attach to) the daily Work tmux session'
+    # Variables
+    set -l nowdate (date +'%d-%m-%Y')
+    set -l work_dir ~/Projects
+    set -l session Work
+
+    # Only create the tmux session if it doesn't already exist
+    if not tmux has-session -t $session 2>/dev/null
+        # -P -F '#{...}_id' prints the unique id of each new window/pane,
+        # so nothing depends on base-index / pane-base-index numbering.
+
+        # ── Window 1: two shells, top/bottom, in ~/Projects ──────────
+        set -l win1 (tmux new-session -d -s $session -n shell -c $work_dir -P -F '#{window_id}')
+        tmux split-window -v -t $win1 -c $work_dir
+        echo "Created session: $session ($nowdate)"
+
+        # ── Window 2: shell left, Neovim + neo-tree right (65%) ──────
+        set -l win2 (tmux new-window -t $session: -n code -c $work_dir -P -F '#{window_id}')
+        set -l tree_pane (tmux split-window -h -l 35% -t $win2 -c $work_dir -P -F '#{pane_id}')
+        # Typed via send-keys so you drop back to fish after :q
+        tmux send-keys -t $tree_pane "nvim +'Neotree show'" Enter
+        tmux select-pane -t "$win2.{left}"
+
+        # Start in window 1, top pane
+        tmux select-window -t $win1
+        tmux select-pane -t "$win1.{top}"
+    end
+
+    # Attach, or switch if we're already inside tmux
+    if set -q TMUX
+        tmux switch-client -t $session
+    else
+        tmux attach-session -t $session
+    end
+end

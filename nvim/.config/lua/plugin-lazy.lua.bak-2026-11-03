@@ -1,0 +1,157 @@
+return {
+  {
+    "nvim-lualine/lualine.nvim",
+    dependencies = { "nvim-tree/nvim-web-devicons" },
+    config = function()
+      require("lualine").setup()
+    end,
+  },
+  {
+    "nvim-telescope/telescope.nvim",
+    dependencies = { "nvim-lua/plenary.nvim" },
+  },
+
+  -- File explorer (opened automatically in the 2nd tmux pane by tmuxdaily)
+  {
+    "nvim-neo-tree/neo-tree.nvim",
+    branch = "v3.x",
+    dependencies = {
+      "nvim-lua/plenary.nvim",
+      "MunifTanjim/nui.nvim",
+      "nvim-tree/nvim-web-devicons",
+    },
+    lazy = false, -- neo-tree lazy-loads itself; needed for `nvim +'Neotree show'` and `nvim .`
+    keys = {
+      { "<leader>e", "<cmd>Neotree toggle<cr>", desc = "Toggle Neo-tree" },
+      { "<leader>o", "<cmd>Neotree focus<cr>", desc = "Focus Neo-tree" },
+    },
+    opts = {
+      close_if_last_window = true, -- :q on the last file also closes the tree
+      window = { width = 32 },
+      filesystem = {
+        follow_current_file = { enabled = true },
+        use_libuv_file_watcher = true, -- refresh when files change outside nvim
+        hijack_netrw_behavior = "open_current", -- `nvim .` opens neo-tree
+        filtered_items = {
+          hide_dotfiles = false, -- show .gitlab-ci.yml, .ansible-lint, etc.
+          hide_gitignored = true,
+        },
+      },
+    },
+  },
+
+  {
+    "andrewferrier/debugprint.nvim",
+    dependencies = {
+      "nvim-treesitter/nvim-treesitter",
+      "nvim-mini/mini.hipatterns",
+    },
+    opts = {
+      keymaps = {
+        normal = {
+          plain_below = "gp",
+          plain_above = "gP",
+          variable_below = "gpv",
+          variable_above = "gPv",
+        },
+      },
+      filetypes = {
+        ["markdown"] = {
+          left = "<!-- ",
+          left_var = "<!-- ",
+          right = " -->",
+          mid_var = ": ",
+          right_var = " -->",
+        },
+      },
+    },
+  },
+  {
+    -- Needed by debugprint.nvim above to actually highlight inserted lines.
+    "nvim-mini/mini.hipatterns",
+    config = function()
+      require("mini.hipatterns").setup()
+    end,
+  },
+
+  -- Completion (was declared 3x; merged into one spec with the same end result)
+  {
+    "saghen/blink.cmp",
+    dependencies = { "rafamadriz/friendly-snippets" },
+    version = "1.*",
+    init = function()
+      vim.g.completion_enabled = true
+      vim.keymap.set("n", "<leader>uc", function()
+        vim.g.completion_enabled = not vim.g.completion_enabled
+        vim.notify("Completion " .. (vim.g.completion_enabled and "enabled" or "disabled"))
+      end, { desc = "Toggle completion" })
+    end,
+    opts = {
+      enabled = function()
+        return vim.g.completion_enabled ~= false
+          and vim.bo.buftype ~= "prompt"
+          and vim.b.completion ~= false
+      end,
+      keymap = { preset = "default" },
+      appearance = { nerd_font_variant = "mono" },
+      sources = { default = { "lsp", "path", "snippets", "buffer" } },
+      completion = {
+        menu = { auto_show = false },
+      },
+    },
+  },
+
+  -- Git gutter signs, hunk navigation, inline blame
+  {
+    "lewis6991/gitsigns.nvim",
+    opts = {
+      current_line_blame = true,
+      current_line_blame_opts = { delay = 300 },
+    },
+  },
+
+  -- Format on save (stylua for Lua, yamlfmt for YAML, prettier for markdown)
+  {
+    "stevearc/conform.nvim",
+    event = { "BufWritePre" },
+    cmd = { "ConformInfo" },
+    opts = {
+      format_on_save = { timeout_ms = 1000, lsp_format = "fallback" }, -- lsp_fallback is deprecated
+      formatters_by_ft = {
+        lua = { "stylua" },
+        yaml = { "yamlfmt" },
+        markdown = { "prettier" },
+      },
+    },
+  },
+
+  -- Colorscheme
+  {
+    "folke/tokyonight.nvim",
+    lazy = false,
+    priority = 1000,
+    config = function()
+      vim.cmd.colorscheme("tokyonight")
+    end,
+  },
+
+  -- Popup showing available keymaps as you type <leader>/g/etc.
+  {
+    "folke/which-key.nvim",
+    event = "VeryLazy",
+    opts = {},
+  },
+
+  -- Indentation guides -- especially useful for YAML/Ansible
+  {
+    "lukas-reineke/indent-blankline.nvim",
+    main = "ibl",
+    opts = {},
+  },
+
+  -- C-h/j/k/l between nvim splits AND tmux panes (pairs with the tmux plugin)
+  {
+    "christoomey/vim-tmux-navigator",
+    lazy = false,
+  },
+}

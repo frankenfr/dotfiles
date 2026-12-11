@@ -1,0 +1,5 @@
+source /usr/share/cachyos-zsh-config/cachyos-config.zsh
+# Citrix Workspace - ICAClient
+set -gx ICAROOT ~/ICAClient/linuxx64/# export SSH_AUTH_SOCK=$HOME/.bitwarden-ssh-agent.sock
+# eval "$(zoxide init zsh)"
+eval "$(zoxide init --cmd cd zsh)"

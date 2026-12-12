@@ -1,0 +1,17 @@
+[user]
+	name = frankenfr
+	email = 57039306+frankenfr@users.noreply.github.com
+	signingkey = C75AD22D15AAE1A7
+[lfs]
+	contenttype = 0
+[core]
+	editor = nvim --wait
+[commit]
+	gpgsign = true
+[tag]
+  gpgSign = true
+[delta]
+  navigate = true
+
+[includeIf "gitdir:/mnt/Extradrive/Vscodium_projects/my-projects/"]
+    path = ~/.config/git/my-projects.inc

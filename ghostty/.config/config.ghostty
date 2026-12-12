@@ -7,6 +7,13 @@ font-family = "JetBrainsMono Nerd Font"
 font-size = 14.0
 gtk-titlebar = true
 
+# Customized
+background-blur-radius = 20
+mouse-hide-while-typing - true
+# keybind = global:cmd+s=toggle_quick_terminal  # Only MAC
+windows-decoration = true
+
+
 # This is the configuration file for Ghostty.
 #
 # This template file has been automatically created at the following

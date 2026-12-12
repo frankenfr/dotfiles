@@ -13,6 +13,9 @@ set -gx GPG_TTY (tty)
 functions -e ps
 abbr -a psf 'ps auxf'
 
+# in config.fish
+test -f ~/.config/fish/secrets.fish; and source ~/.config/fish/secrets.fish
+
 # Better general-purpose defaults
 alias rgd 'rg --hidden --follow --smart-case'
 

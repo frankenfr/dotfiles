@@ -1,3 +1,7 @@
+[flavor]
+dark  = "catppuccin-mocha"
+# light = "catppuccin-latte"
+
 [app]
 overall = { bg = "#1e1e2e" }
 

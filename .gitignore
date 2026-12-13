@@ -1,2 +1,6 @@
 fish/.config/fish/fish_variables
 .env
+.DS_Store
+*.swap
+*.secret
+

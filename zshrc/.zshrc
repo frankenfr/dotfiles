@@ -3,3 +3,4 @@ source /usr/share/cachyos-zsh-config/cachyos-config.zsh
 set -gx ICAROOT ~/ICAClient/linuxx64/# export SSH_AUTH_SOCK=$HOME/.bitwarden-ssh-agent.sock
 # eval "$(zoxide init zsh)"
 eval "$(zoxide init --cmd cd zsh)"
+eval "$(starship init zsh)"

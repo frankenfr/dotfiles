@@ -48,6 +48,10 @@ alias rgal 'rg --hidden --follow --no-ignore-vcs --text'
 # zoxide initialization for Fish
 zoxide init --cmd cd fish | source
 
+### Setting the Starship PROMPT ###
+starship init fish | source
+
+
 # Tmux startup default shell
 #if type -q tmux
 #     if not test -n "$TMUX"

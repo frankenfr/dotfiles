@@ -4,3 +4,9 @@ fish/.config/fish/fish_variables
 *.swap
 *.secret
 .bitwAuthentication
+*.key
+*.pem
+gnupg/.gnupg/*
+!gnupg/.gnupg/gpg.conf
+!gnupg/.gnupg/gpg-agent.conf
+!gnupg/.gnupg/dirmngr.conf

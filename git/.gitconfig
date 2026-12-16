@@ -12,6 +12,12 @@
   gpgSign = true
 [delta]
   navigate = true
+[alias]
+   l  = log --relative-date --graph --abbrev-commit -10
+   la = l --all
+   ll = log --relative-date --graph --abbrev-commit
+[format]
+  pretty = format:%C(yellow)%h %Cblue%>(12)%ad %Cgreen%<(7)%aN%Cred%d %Creset%s
 
 [includeIf "gitdir:/mnt/Extradrive/Vscodium_projects/my-projects/"]
     path = ~/.config/git/my-projects.inc

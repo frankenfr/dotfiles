@@ -17,3 +17,12 @@ eval "$(zoxide init --cmd cd zsh)"
 
 # eval starship prompt / fonts
 eval "$(starship init zsh)"
+
+# stow (th stands for target-home)
+stow() {
+  stow -vSt ~ $1  
+}
+
+unstow() {
+  stow -vDt ~ $1
+}

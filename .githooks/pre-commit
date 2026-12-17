@@ -1,2 +1,3 @@
 #!/usr/bin/env bash
+# gitleaks.io
 gitleaks git --pre-commit --redact --staged --verbose

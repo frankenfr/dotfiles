@@ -2,22 +2,32 @@
 	name = frankenfr
 	email = 57039306+frankenfr@users.noreply.github.com
 	signingkey = C75AD22D15AAE1A7
-[lfs]
-	contenttype = 0
+
 [core]
-	editor = nvim --wait
+    editor = nvim
+    # Enable only after installing git-delta (pacman package name):
+    # pager = delta
+
 [commit]
-	gpgsign = true
+    gpgsign = true
+
 [tag]
-  gpgSign = true
+    gpgSign = true
+
 [delta]
-  navigate = true
+    navigate = true
+
 [alias]
-   l  = log --relative-date --graph --abbrev-commit -10
-   la = l --all
-   ll = log --relative-date --graph --abbrev-commit
+    l  = log --relative-date --graph --abbrev-commit -10
+    la = l --all
+    ll = log --relative-date --graph --abbrev-commit
+
 [format]
-  pretty = format:%C(yellow)%h %Cblue%>(12)%ad %Cgreen%<(7)%aN%Cred%d %Creset%s
+    pretty = format:%C(yellow)%h %Cblue%>(12)%ad %Cgreen%<(7)%aN%Cred%d %Creset%s
 
 [includeIf "gitdir:/mnt/Extradrive/Vscodium_projects/my-projects/"]
     path = ~/.config/git/my-projects.inc
+
+# Keep this LAST: machine-specific overrides (untracked, missing file is ignored)
+[include]
+    path = ~/.gitconfig.local

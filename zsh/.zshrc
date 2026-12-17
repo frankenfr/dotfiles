@@ -1,4 +1,12 @@
-source /usr/share/cachyos-zsh-config/cachyos-config.zsh
+
+if test -f /usr/share/cachyos-zsh-config/cachyos-config.zsh
+    source /usr/share/cachyos-zsh-config/cachyos-config.zsh
+else
+   test -f /usr/share/cachyos-fish-config/cachyos-config.fish
+    source /usr/share/cachyos-fish-config/cachyos-config.fish
+end
+
+# org - source /usr/share/cachyos-zsh-config/cachyos-config.zsh
 # Citrix Workspace - ICAClient
 set -gx ICAROOT ~/ICAClient/linuxx64/# export SSH_AUTH_SOCK=$HOME/.bitwarden-ssh-agent.sock
 

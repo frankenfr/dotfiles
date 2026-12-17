@@ -14,4 +14,4 @@ to use my latest neovim configuration you would do `stow nvim`.
 # Terminal Setup
 
 After recommendations from you guys, I've swapped out Alacritty for [Ghostty](https://ghostty.org/)!
-I'm using Fish [Fishshell](https://fishshell.com/) in my daily Ghostty terminal. Fish is a smart and user-friendly command line shell for Linux. I'm using Arch BTW.
+I'm using Fish [Fishshell](https://fishshell.com/) in my daily Ghostty terminal. Fish is a smart and user-friendly command line shell for Linux. I'm using Arch Linux BTW.

@@ -94,7 +94,7 @@ git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 ~/.tmux/plugins/tpm/bin/install_plugins
 ```
 
-See the [tmux cheatsheet](docs/tmux-cheatsheet.md).
+See the [tmux cheatsheet](https://github.com/frankenfr/dotfiles/tree/main/docs/tmux-cheatsheet.md).
 
 **Neovim:** start `nvim` once and wait until Lazy and Mason finish installing plugins and language servers. Quit and start it again. Then verify:
 

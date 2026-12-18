@@ -94,7 +94,7 @@ git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 ~/.tmux/plugins/tpm/bin/install_plugins
 ```
 
-The prefix key is <!-- TODO: confirm, for example Ctrl+Space -->. See the [tmux cheatsheet](<!-- TODO: link to tmuxcheatsheet.md -->).
+See the [tmux cheatsheet](docs/tmux-cheatsheet.md).
 
 **Neovim:** start `nvim` once and wait until Lazy and Mason finish installing plugins and language servers. Quit and start it again. Then verify:
 
@@ -104,6 +104,7 @@ grep -nE 'ERROR|WARNING' /tmp/checkhealth.txt
 ```
 
 No output means no errors or warnings.
+
 
 ## Secrets and safety
 

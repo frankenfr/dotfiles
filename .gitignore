@@ -1,11 +1,13 @@
 # Be aware!
 fish/.config/fish/fish_variables
+fish/.config/fish/secrets.fish
 asciinema/.config/install-id
 .env
 .DS_Store
 *.disabled
 *.swap
 *.secret
+*.secrets
 .bitwAuthentication
 *.key
 *.pem

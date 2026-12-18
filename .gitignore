@@ -3,6 +3,7 @@ fish/.config/fish/fish_variables
 asciinema/.config/install-id
 .env
 .DS_Store
+*.disabled
 *.swap
 *.secret
 .bitwAuthentication

@@ -24,3 +24,5 @@ _darcs
 
 .secrets
 .githooks
+
+.*\disabled$

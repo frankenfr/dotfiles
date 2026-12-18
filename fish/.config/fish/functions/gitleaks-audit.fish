@@ -1,13 +1,21 @@
-function gitleaks-audit --description 'Scan git history with gitleaks and summarize findings'
-    set -l report /tmp/gitleaks-report.json
-
-    rm -f $report    # avoid showing a stale report from an earlier run
-    gitleaks git -v --redact --report-format json --report-path $report $argv
-    set -l rc $status    # gitleaks exits 1 when it finds leaks
-
-    if test -s $report
-        jq -r '.[] | "\(.RuleID)  \(.File):\(.StartLine)  \(.Commit[0:8])"' $report
+function gitleaks-audit --description "Scan the current git repo (history and working tree) for secrets"
+    set -l root (git rev-parse --show-toplevel 2>/dev/null)
+    if test -z "$root"
+        echo "Not inside a git repository, nothing scanned." >&2
+        return 2
     end
 
-    return $rc
+    echo "Scanning git history of $root ..."
+    gitleaks detect --source $root -v --log-opts="--all"
+    set -l history_status $status
+
+    echo "Scanning working tree files of $root ..."
+    gitleaks dir $root -v
+    set -l files_status $status
+
+    if test $history_status -ne 0 -o $files_status -ne 0
+        echo "Gitleaks reported leaks or errors." >&2
+        return 1
+    end
+    echo "Audit finished: no leaks found."
 end

@@ -19,3 +19,4 @@ gnupg/.gnupg/*
 !gnupg/.gnupg/gpg.conf
 !gnupg/.gnupg/gpg-agent.conf
 !gnupg/.gnupg/dirmngr.conf
+fish/.config/fish/functions/nserver.fish

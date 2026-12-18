@@ -6,7 +6,7 @@ The easiest way to install everything (packages, flatpaks, dotfiles, tmux plugin
 
 <!-- TODO: add a screenshot of the desktop / terminal here -->
 
-## What's inside
+## What's inside  
 
 Each top-level folder is a Stow package. Its contents mirror the layout of your home directory.
 

@@ -5,6 +5,7 @@ Personal configuration for **Arch Linux** and **CachyOS** (KDE Plasma), managed 
 The easiest way to install everything (packages, flatpaks, dotfiles, tmux plugins) is with the companion repo [supplement-arch](<!-- TODO: link to supplement-arch repo -->), which clones this repo and links it for you.
 
 <!-- TODO: add a screenshot of the desktop / terminal here -->
+![Desktop with ghostty, tmux and Neovim](docs/images/desktop.png)
 
 ## What's inside  
 

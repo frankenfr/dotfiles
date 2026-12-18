@@ -100,6 +100,6 @@ In Neovim, `:saveas ~/Projects/Notes/name.md` keeps a scratch note under a new n
 | prefix + I | Install plugins (TPM) |
 | prefix + U | Update plugins |
 | prefix + Alt + u | Remove unused plugins |
-| prefix + O | Session picker (sessionx) |
+| prefix + O | "(capital O)" Session picker (sessionx) |
 | `tmuxifier new-session name` | Create a session layout (from the shell) |
 | `tmuxifier load-session name` | Load that layout |

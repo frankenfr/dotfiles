@@ -1,6 +1,10 @@
 # Be aware!
 fish/.config/fish/fish_variables
 fish/.config/fish/secrets.fish
+fish/.config/fish/functions/vk.fish
+fish/.config/fish/functions/vertaler.fish
+nvim/.config/nvim/lua/local.lua
+tmux/.tmux.local.conf
 asciinema/.config/install-id
 .env
 .DS_Store
@@ -8,7 +12,7 @@ asciinema/.config/install-id
 *.swap
 *.secret
 *.secrets
-.bitwAuthentication
+*.bitwAuthentication
 *.key
 *.pem
 gnupg/.gnupg/*

@@ -135,24 +135,5 @@ vim.keymap.set("n", "]d", function() vim.diagnostic.jump({ count = 1, float = tr
 -- Telescope-keymaps (<leader>ff/fg/fb) staan nu in de telescope-spec in
 -- plugin-lazy.lua, zodat telescope echt pas laadt bij gebruik.
 
--- Vertaal de geselecteerde regels NL <-> EN en vervang ze.
--- Via de fish-functie `vertaler` (één plek voor de containernaam). Alleen bij
--- succes wordt de tekst vervangen; voorheen kwam een docker-foutmelding
--- ("container not running") gewoon in plaats van je tekst te staan.
-vim.keymap.set("x", "<leader>tr", function()
-  local first, last = vim.fn.line("v"), vim.fn.line(".")
-  if first > last then first, last = last, first end
-  vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false) -- visual mode verlaten
-
-  local lines = vim.api.nvim_buf_get_lines(0, first - 1, last, false)
-  vim.notify("Vertalen…")
-  vim.cmd.redraw() -- melding tonen vóór het (blokkerende) wachten
-  local res = vim.system({ "fish", "-c", "vertaler" }, { stdin = table.concat(lines, "\n") .. "\n", text = true }):wait()
-
-  local out = (res.stdout or ""):gsub("%s+$", "") -- alleen achteraan trimmen: inspringing blijft
-  if res.code ~= 0 or out == "" then
-    vim.notify("Vertalen mislukt: " .. vim.trim(res.stderr or ""), vim.log.levels.ERROR)
-    return
-  end
-  vim.api.nvim_buf_set_lines(0, first - 1, last, false, vim.split(out, "\n"))
-end, { desc = "Vertaal selectie (NL <-> EN)" })
+-- Personal config, not part of the repo (silently skipped if the file is missing)
+pcall(require, "local")   

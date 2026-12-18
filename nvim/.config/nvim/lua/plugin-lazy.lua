@@ -193,16 +193,21 @@ return {
   },
 
   -- Embed the Neovim statusline (lualine) into the tmux status bar
-  {
-    "vimpostor/vim-tpipeline",
-    lazy = false,
-    init = function()
-      -- must be set BEFORE the plugin loads, so `init` instead of `config`
-      vim.g.tpipeline_autoembed = 1
-      vim.g.tpipeline_restore = 1
-      vim.g.tpipeline_clearstl = 1
-    end,
-  },
+-- {
+--   "vimpostor/vim-tpipeline",
+--   lazy = false,
+--   init = function()
+--      -- must be set BEFORE the plugin loads, so `init` instead of `config`
+--      vim.g.tpipeline_autoembed = 1
+-- #      vim.g.tpipeline_restore = 1
+-- #      vim.g.tpipeline_clearstl = 1
+--    end,
+-- },
+
+{
+  "vimpostor/vim-tpipeline",
+  enabled = false,  -- breaks on Neovim 0.13: hard-coded fillchar U+0378 is rejected
+},
 
 ---@type LazySpec
   {

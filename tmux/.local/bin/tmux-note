@@ -1,0 +1,15 @@
+#!/bin/sh
+# tmux-note [name]  — create or open a Markdown note in Neovim
+# Empty name → timestamped note. Existing name → opens that note.
+dir="$HOME/Projects/Notes"
+mkdir -p "$dir"
+
+title="$*"
+slug=$(printf '%s' "$title" | tr '[:upper:]' '[:lower:]' \
+       | sed -E 's/\.md$//; s/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//')
+[ -z "$slug" ] && slug=$(date +%Y-%m-%d_%H%M) && title="Note $(date '+%Y-%m-%d %H:%M')"
+
+file="$dir/$slug.md"
+[ -e "$file" ] || printf '# %s\n\n_Created: %s_\n\n' "$title" "$(date '+%Y-%m-%d %H:%M')" > "$file"
+
+exec nvim + "$file"

@@ -5,12 +5,17 @@ function gitleaks-audit --description "Scan the current git repo (history and wo
         return 2
     end
 
+    # Gitleaks can't read a custom format.pretty, so use the default for this function only
+    set -lx GIT_CONFIG_COUNT 1
+    set -lx GIT_CONFIG_KEY_0 format.pretty
+    set -lx GIT_CONFIG_VALUE_0 medium
+
     echo "Scanning git history of $root ..."
-    gitleaks detect --source $root -v --log-opts="--all"
+    gitleaks git $root -v --redact
     set -l history_status $status
 
     echo "Scanning working tree files of $root ..."
-    gitleaks dir $root -v
+    gitleaks dir $root -v --redact
     set -l files_status $status
 
     if test $history_status -ne 0 -o $files_status -ne 0

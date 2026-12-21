@@ -53,6 +53,8 @@ zoxide init --cmd cd fish | source
 ### Setting the Starship PROMPT ###
 starship init fish | source
 
+# For Citrix application
+set -gx ICAROOT ~/ICAClient/linuxx64
 
 # Tmux startup default shell
 #if type -q tmux
@@ -60,4 +62,3 @@ starship init fish | source
 #        tmux attach-session -t default; or tmux new-session -s default
 #    end
 #end
-

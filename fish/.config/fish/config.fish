@@ -56,9 +56,3 @@ starship init fish | source
 # For Citrix application
 set -gx ICAROOT ~/ICAClient/linuxx64
 
-# Tmux startup default shell
-#if type -q tmux
-#     if not test -n "$TMUX"
-#        tmux attach-session -t default; or tmux new-session -s default
-#    end
-#end

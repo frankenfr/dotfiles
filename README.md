@@ -88,6 +88,10 @@ Change the name, email and signing key in `git/.gitconfig` before you link the `
 
 ## First start
 
+[![First start of fish, Neovim and tmux](docs/demo/dotfiles-first-start.gif)](https://asciinema.org/a/1WYjYH5I8gYMI2OX)
+
+*Click the animation to open the interactive player.*
+
 **fish:** open a new session with `exec fish`. The config loads the CachyOS-specific file only when it exists, so the same config works on plain Arch.
 
 **tmux:** install the plugins with TPM, either through `supplement-arch/install-tpm.sh` or manually:

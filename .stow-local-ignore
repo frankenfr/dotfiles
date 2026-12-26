@@ -27,3 +27,5 @@ _darcs
 
 .*\disabled$
 .*\secrets.fish
+
+*dotfiles/docs*

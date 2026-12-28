@@ -28,12 +28,11 @@ function __docker_update_one -a name
         return 1
     end
 
-    # Compose-containers horen via compose bijgewerkt te worden
+    # Compose-containers via compose bijwerken, volgens hun eigen compose-bestand
     set -l project (docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' $name)
     if test -n "$project"; and test "$project" != '<no value>'
-        echo "[$name] is managed by Docker Compose (project '$project')." >&2
-        echo "        Run in its folder: docker compose pull; and docker compose up -d" >&2
-        return 1
+        __docker_update_compose $name $project
+        return $status
     end
 
     set -l image (docker inspect -f '{{.Config.Image}}' $name)
@@ -148,4 +147,39 @@ function __docker_update_one -a name
         docker start $name >/dev/null
         return 1
     end
+end
+
+function __docker_update_compose -a name project
+    set -l service (docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}}' $name)
+    set -l dir (docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' $name)
+    set -l files (docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' $name | string split ',')
+    set -l env_files (docker inspect -f '{{index .Config.Labels "com.docker.compose.project.environment_file"}}' $name | string split ',' | string match -v '' | string match -v '<no value>')
+
+    set -l compose_args -p $project --project-directory $dir
+    for f in $files
+        if not test -f "$f"
+            echo "[$name] compose file not found: $f" >&2
+            echo "        Was the folder moved? Run 'docker compose up -d' once in its new folder." >&2
+            return 1
+        end
+        set -a compose_args -f $f
+    end
+    for e in $env_files
+        set -a compose_args --env-file $e
+    end
+
+    echo "[$name] Compose project '$project', service '$service' ($files)"
+
+    # Eerst ophalen: als dit mislukt, blijft alles zoals het is
+    if not docker compose $compose_args pull $service
+        echo "[$name] pull failed, container left unchanged." >&2
+        return 1
+    end
+
+    # Maakt de container alleen opnieuw aan als de afbeelding of configuratie is gewijzigd
+    if not docker compose $compose_args up -d $service
+        echo "[$name] docker compose up failed, see the message above." >&2
+        return 1
+    end
+    echo "[$name] done."
 end

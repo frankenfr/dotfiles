@@ -1,4 +1,4 @@
-function mydig2
+function mydig2 --description "Check DNS with server selection"
     set -l host $argv[1]
     set -l type $argv[2]
     if not set -q type[1]

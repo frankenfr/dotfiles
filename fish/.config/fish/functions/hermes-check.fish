@@ -1,4 +1,4 @@
-function hermes-check
+function hermes-check --description "Hermes model config check"
     echo "== Hermes model config =="
     docker exec hermes grep -A5 '^model' /opt/data/config.yaml
     echo "== Can Hermes reach Ollama? =="

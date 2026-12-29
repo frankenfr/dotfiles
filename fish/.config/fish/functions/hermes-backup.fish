@@ -1,111 +1,151 @@
-function hermes-backup --description 'Manual backup of Hermes data + stack secrets (not covered by git)'
-    argparse 'w/with-webui' 'k/keep=' 'h/help' -- $argv
-    or return 1
+# docker-update: haalt de nieuwste afbeelding op en maakt de container opnieuw aan
+# met dezelfde volumes, poorten, omgevingsvariabelen en instellingen.
+#
+# Installatie: kopieer dit bestand naar ~/.config/fish/functions/docker-update.fish
+# Gebruik:     docker-update open-webui
+#              docker-update open-webui ollama
 
-    if set -q _flag_help
-        echo "Usage: hermes-backup [-w|--with-webui] [-k|--keep N]"
-        echo ""
-        echo "  Backs up what is NOT in git: hermes-data (memory, sessions, skills, config, .env)"
-        echo "  and the stack .env. Hermes is stopped briefly for a consistent copy."
-        echo ""
-        echo "  -w, --with-webui   also back up Open WebUI data (./data: chats, users, settings; caches skipped)"
-        echo "  -k, --keep N       number of backups to keep (default: 10)"
+function docker-update --description 'Pull latest image and recreate container(s) with the same settings'
+    if test (count $argv) -eq 0
+        echo "Usage: docker-update CONTAINER [CONTAINER...]" >&2
+        return 1
+    end
+
+    set -l failed 0
+    for name in $argv
+        __docker_update_one $name
+        or set failed 1
+    end
+
+    # Oude, niet meer gebruikte afbeeldingen opruimen
+    docker image prune -f >/dev/null
+    return $failed
+end
+
+function __docker_update_one -a name
+    if not docker container inspect $name >/dev/null 2>&1
+        echo "[$name] container not found" >&2
+        return 1
+    end
+
+    # Compose-containers horen via compose bijgewerkt te worden
+    set -l project (docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' $name)
+    if test -n "$project"; and test "$project" != '<no value>'
+        echo "[$name] is managed by Docker Compose (project '$project')." >&2
+        echo "        Run in its folder: docker compose pull; and docker compose up -d" >&2
+        return 1
+    end
+
+    set -l image (docker inspect -f '{{.Config.Image}}' $name)
+    set -l old_id (docker inspect -f '{{.Image}}' $name)
+    if string match -q 'sha256:*' -- $image
+        echo "[$name] was started from an image ID, not a name; nothing to pull." >&2
+        return 1
+    end
+
+    # Eerst ophalen: als dit mislukt, blijft alles zoals het is
+    echo "[$name] pulling $image ..."
+    if not docker pull -q $image >/dev/null
+        echo "[$name] pull failed, container left unchanged." >&2
+        return 1
+    end
+
+    set -l new_id (docker image inspect -f '{{.Id}}' $image)
+    if test "$old_id" = "$new_id"
+        echo "[$name] already up to date."
         return 0
     end
 
-    # --- Settings ------------------------------------------------------------
-    set -l stack /mnt/Extradrive/Vscodium_projects/my-projects/docker/Ollama-open_webui
-    set -l dest ~/Backups/ai-stack
-    set -l keep 10
-    set -q _flag_keep; and set keep $_flag_keep
+    # --- Instellingen van de huidige container verzamelen ---
+    set -l run_args
 
-    if not string match -qr '^[1-9][0-9]*$' -- $keep
-        echo "✗ --keep must be a positive number" >&2
-        return 1
+    # Volumes (naam:pad) en mappen (bron:pad), met :ro als alleen-lezen
+    set -l mounts (docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}}{{else}}{{.Source}}{{end}}:{{.Destination}}{{if not .RW}}:ro{{end}}{{println}}{{end}}' $name | string match -v '')
+    for m in $mounts
+        set -a run_args -v $m
     end
 
-    # --- Pre-checks ----------------------------------------------------------
-    if not test -d $stack/hermes-data
-        echo "✗ Stack not found: $stack" >&2
-        return 1
-    end
-    if not docker info >/dev/null 2>&1
-        echo "✗ Docker is not reachable" >&2
-        return 1
+    # Poorten, inclusief een specifiek IP-adres zoals 127.0.0.1
+    set -l ports (docker inspect -f '{{range $p, $b := .HostConfig.PortBindings}}{{range $b}}{{if and .HostIp (ne .HostIp "0.0.0.0") (ne .HostIp "::")}}{{.HostIp}}:{{end}}{{.HostPort}}:{{$p}}{{println}}{{end}}{{end}}' $name | string match -v '')
+    for p in $ports
+        set -a run_args -p $p
     end
 
-    set -l items hermes-data .env
-    set -l containers hermes
-    if set -q _flag_with_webui
-        set -a items data
-        set -a containers open-webui
+    # Restart-beleid
+    set -l policy (docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' $name)
+    if test -n "$policy"; and test "$policy" != no
+        set -a run_args --restart $policy
     end
 
-    mkdir -p $dest
-    chmod 700 $dest
-
-    set -l stamp (date +%Y-%m-%d_%H%M%S)
-    set -l archive $dest/ai-stack_$stamp.tar.gz
-
-    # --- Stop running containers (only the ones that were running) ----------
-    set -l stopped
-    for c in $containers
-        if test (docker inspect -f '{{.State.Running}}' $c 2>/dev/null) = true
-            echo "⏸  Stopping $c ..."
-            docker stop $c >/dev/null
-            and set -a stopped $c
+    # Alleen zelf ingestelde omgevingsvariabelen (niet de standaardwaarden van de oude afbeelding)
+    set -l c_env (docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $name | string match -v '')
+    set -l i_env (docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $old_id | string match -v '')
+    for e in $c_env
+        if not contains -- $e $i_env
+            set -a run_args -e $e
         end
     end
 
-    # --- Create archive ------------------------------------------------------
-    echo "📦 Creating $archive"
-    # Caches are skipped: they are re-downloadable (models, uv, Chromium scratch)
-    # and Open WebUI's cache is root-owned, which would make tar fail.
-    tar -C $stack \
-        --exclude='*.sock' \
-        --exclude='SingletonSocket' \
-        --exclude='*.lock' \
-        --exclude='.locks' \
-        --exclude='hermes-data/cache' \
-        --exclude='data/cache' \
-        -czf $archive $items
-    set -l tar_status $status
-
-    # --- Always restart what we stopped -------------------------------------
-    for c in $stopped
-        docker start $c >/dev/null
-        and echo "▶  Started $c"
-        or echo "✗ Could not start $c — check: docker compose ps" >&2
+    # Extra hosts, zoals host.docker.internal:host-gateway
+    for h in (docker inspect -f '{{range .HostConfig.ExtraHosts}}{{println .}}{{end}}' $name | string match -v '')
+        set -a run_args --add-host $h
     end
 
-    # --- Verify --------------------------------------------------------------
-    # GNU tar: 0 = ok, 1 = some files changed while reading (warning), 2 = fatal
-    if test $tar_status -ge 2
-        echo "✗ tar failed (exit $tar_status). If it's a permission error on ./data, run with sudo or fix ownership." >&2
-        rm -f $archive
-        return 1
+    # Netwerk (als het niet het standaardnetwerk is)
+    set -l net (docker inspect -f '{{.HostConfig.NetworkMode}}' $name)
+    if not contains -- $net default bridge
+        set -a run_args --network $net
     end
-    if not tar -tzf $archive >/dev/null 2>&1
-        echo "✗ Archive is unreadable, removed: $archive" >&2
-        rm -f $archive
-        return 1
+
+    # GPU's
+    set -l gpus (docker inspect -f '{{len .HostConfig.DeviceRequests}}' $name 2>/dev/null)
+    if test -n "$gpus"; and test "$gpus" -gt 0 2>/dev/null
+        set -a run_args --gpus all
     end
-    chmod 600 $archive
 
-    set -l size (du -h $archive | string split -f1 \t)
-    set -l files (tar -tzf $archive | count)
-    echo "✅ Backup OK: $archive ($size, $files entries)"
-    test $tar_status -eq 1; and echo "   (note: some files changed during backup — usually harmless)"
+    # Eigen opstartcommando, alleen als het afwijkt van dat van de afbeelding
+    set -l cmd_args
+    set -l c_cmd (docker inspect -f '{{range .Config.Cmd}}{{println .}}{{end}}' $name | string match -v '')
+    set -l i_cmd (docker image inspect -f '{{range .Config.Cmd}}{{println .}}{{end}}' $old_id | string match -v '')
+    if test "$c_cmd" != "$i_cmd"
+        set cmd_args $c_cmd
+    end
 
-    # --- Retention: names sort chronologically, oldest first ----------------
-    set -l all $dest/ai-stack_*.tar.gz
-    set -l total (count $all)
-    if test $total -gt $keep
-        set -l remove_count (math $total - $keep)
-        for f in $all[1..$remove_count]
-            rm -f $f
-            and echo "🗑  Removed old backup: "(basename $f)
+    set -l c_ep (docker inspect -f '{{json .Config.Entrypoint}}' $name)
+    set -l i_ep (docker image inspect -f '{{json .Config.Entrypoint}}' $old_id)
+    if test "$c_ep" != "$i_ep"
+        echo "[$name] warning: custom entrypoint is not copied ($c_ep)." >&2
+    end
+
+    echo "[$name] settings:"
+    printf '         %s\n' $run_args $cmd_args
+
+    if test (count $mounts) -eq 0
+        read -l -P "[$name] has no volumes or folders: data inside it will be lost. Continue? [y/N] " answer
+        if not string match -qi 'y*' -- $answer
+            echo "[$name] skipped."
+            return 1
         end
     end
-    echo "   Kept: "(math "min($total, $keep)")" backup(s) in $dest"
+
+    # --- Wisselen: oude container als reserve bewaren tot de nieuwe draait ---
+    set -l backup "$name-old"
+    if docker container inspect $backup >/dev/null 2>&1
+        echo "[$name] a container named '$backup' already exists; remove it first." >&2
+        return 1
+    end
+
+    docker stop $name >/dev/null
+    docker rename $name $backup
+
+    if docker run -d --name $name $run_args $image $cmd_args >/dev/null
+        docker rm $backup >/dev/null   # zonder -v: volumes blijven bestaan
+        echo "[$name] updated."
+    else
+        echo "[$name] new container failed to start, restoring the old one." >&2
+        docker rm -f $name >/dev/null 2>&1
+        docker rename $backup $name
+        docker start $name >/dev/null
+        return 1
+    end
 end

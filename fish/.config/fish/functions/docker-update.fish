@@ -1,16 +1,8 @@
-
 # docker-update: haalt de nieuwste afbeelding op en maakt de container opnieuw aan
 # met dezelfde volumes, poorten, omgevingsvariabelen en instellingen.
 #
 # Installatie: kopieer dit bestand naar ~/.config/fish/functions/docker-update.fish
 # Gebruik:     docker-update open-webui
-#              docker-update open-webui ollama
-# --- Translation ---
-# docker-update: retrieves the latest image and recreates the container
-# with the same volumes, ports, environment variables, and settings.
-#
-# Installation: copy this file to ~/.config/fish/functions/docker-update.fish
-# Usage:     docker-update open-webui
 #              docker-update open-webui ollama
 
 function docker-update --description 'Pull latest image and recreate container(s) with the same settings'
@@ -26,7 +18,6 @@ function docker-update --description 'Pull latest image and recreate container(s
     end
 
     # Oude, niet meer gebruikte afbeeldingen opruimen
-    # Cleans up old, unused images
     docker image prune -f >/dev/null
     return $failed
 end
@@ -38,7 +29,6 @@ function __docker_update_one -a name
     end
 
     # Compose-containers via compose bijwerken, volgens hun eigen compose-bestand
-    # Updates Compose containers via Compose, according to their own Compose file
     set -l project (docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' $name)
     if test -n "$project"; and test "$project" != '<no value>'
         __docker_update_compose $name $project
@@ -53,7 +43,6 @@ function __docker_update_one -a name
     end
 
     # Eerst ophalen: als dit mislukt, blijft alles zoals het is
-    # First, pull: if this fails, everything remains as it is
     echo "[$name] pulling $image ..."
     if not docker pull -q $image >/dev/null
         echo "[$name] pull failed, container left unchanged." >&2
@@ -67,32 +56,27 @@ function __docker_update_one -a name
     end
 
     # --- Instellingen van de huidige container verzamelen ---
-    # --- Collects settings from the current container ---
     set -l run_args
 
     # Volumes (naam:pad) en mappen (bron:pad), met :ro als alleen-lezen
-    # Volumes (name:path) and mounts (source:path), with :ro for read-only
     set -l mounts (docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}}{{else}}{{.Source}}{{end}}:{{.Destination}}{{if not .RW}}:ro{{end}}{{println}}{{end}}' $name | string match -v '')
     for m in $mounts
         set -a run_args -v $m
     end
 
     # Poorten, inclusief een specifiek IP-adres zoals 127.0.0.1
-    # Ports, including a specific IP address such as 127.0.0.1
     set -l ports (docker inspect -f '{{range $p, $b := .HostConfig.PortBindings}}{{range $b}}{{if and .HostIp (ne .HostIp "0.0.0.0") (ne .HostIp "::")}}{{.HostIp}}:{{end}}{{.HostPort}}:{{$p}}{{println}}{{end}}{{end}}' $name | string match -v '')
     for p in $ports
         set -a run_args -p $p
     end
 
     # Restart-beleid
-    # Restart policy
     set -l policy (docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' $name)
     if test -n "$policy"; and test "$policy" != no
         set -a run_args --restart $policy
     end
 
     # Alleen zelf ingestelde omgevingsvariabelen (niet de standaardwaarden van de oude afbeelding)
-    # Only custom environment variables (not the default values of the old image)
     set -l c_env (docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $name | string match -v '')
     set -l i_env (docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $old_id | string match -v '')
     for e in $c_env
@@ -102,13 +86,11 @@ function __docker_update_one -a name
     end
 
     # Extra hosts, zoals host.docker.internal:host-gateway
-    # Extra hosts, such as host.docker.internal:host-gateway
     for h in (docker inspect -f '{{range .HostConfig.ExtraHosts}}{{println .}}{{end}}' $name | string match -v '')
         set -a run_args --add-host $h
     end
 
     # Netwerk (als het niet het standaardnetwerk is)
-    # Network (if it's not the default network)
     set -l net (docker inspect -f '{{.HostConfig.NetworkMode}}' $name)
     if not contains -- $net default bridge
         set -a run_args --network $net
@@ -121,7 +103,6 @@ function __docker_update_one -a name
     end
 
     # Eigen opstartcommando, alleen als het afwijkt van dat van de afbeelding
-    # Custom startup command, only if it differs from the image's default
     set -l cmd_args
     set -l c_cmd (docker inspect -f '{{range .Config.Cmd}}{{println .}}{{end}}' $name | string match -v '')
     set -l i_cmd (docker image inspect -f '{{range .Config.Cmd}}{{println .}}{{end}}' $old_id | string match -v '')
@@ -147,7 +128,6 @@ function __docker_update_one -a name
     end
 
     # --- Wisselen: oude container als reserve bewaren tot de nieuwe draait ---
-    # --- Switching: keeps the old container as a backup until the new one is running ---
     set -l backup "$name-old"
     if docker container inspect $backup >/dev/null 2>&1
         echo "[$name] a container named '$backup' already exists; remove it first." >&2
@@ -158,7 +138,7 @@ function __docker_update_one -a name
     docker rename $name $backup
 
     if docker run -d --name $name $run_args $image $cmd_args >/dev/null
-        docker rm $backup >/dev/null   # zonder -v: volumes blijven bestaan # without -v: volumes remain
+        docker rm $backup >/dev/null   # zonder -v: volumes blijven bestaan
         echo "[$name] updated."
     else
         echo "[$name] new container failed to start, restoring the old one." >&2
@@ -191,14 +171,12 @@ function __docker_update_compose -a name project
     echo "[$name] Compose project '$project', service '$service' ($files)"
 
     # Eerst ophalen: als dit mislukt, blijft alles zoals het is
-    # First, pull: if this fails, everything remains as it is
     if not docker compose $compose_args pull $service
         echo "[$name] pull failed, container left unchanged." >&2
         return 1
     end
 
     # Maakt de container alleen opnieuw aan als de afbeelding of configuratie is gewijzigd
-    # Only recreates the container if the image or configuration has changed.
     if not docker compose $compose_args up -d $service
         echo "[$name] docker compose up failed, see the message above." >&2
         return 1

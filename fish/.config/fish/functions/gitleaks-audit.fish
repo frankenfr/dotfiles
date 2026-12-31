@@ -1,4 +1,4 @@
-function gitleaks-audit --description "Scan the current git repo (history and working tree) for secrets, and check its remotes"
+function gitleaks-audit --description "Scan the current git repo (history and files git could commit) for secrets, and check its remotes"
     set -l root (git rev-parse --show-toplevel 2>/dev/null)
     if test -z "$root"
         echo "Not inside a git repository, nothing scanned." >&2
@@ -14,9 +14,31 @@ function gitleaks-audit --description "Scan the current git repo (history and wo
     gitleaks git $root -v --redact
     set -l history_status $status
 
-    echo "Scanning working tree files of $root ..."
-    gitleaks dir $root -v --redact
+    # Only scan files git could commit: tracked, or untracked and not ignored.
+    # Ignored data (models, databases, .env) can be many GB and never gets pushed.
+    # Gitleaks can't read .gitignore, so scan a private temporary copy of those files.
+    echo "Scanning files git could commit in $root ..."
+    set -l copy (mktemp -d)
+    or return 2
+    set -l start $PWD
+    builtin cd $root
+    for file in (git ls-files -z --cached --others --exclude-standard | find -files0-from - -type f -size +10239k -not -path '*/.git/*' 2>/dev/null)
+        echo "  skipped, 10 MB or larger: $file" >&2
+    end
+    git ls-files -z --cached --others --exclude-standard \
+        | find -files0-from - -type f -size -10240k -not -path '*/.git/*' -print0 2>/dev/null \
+        | tar --create --null --files-from - | tar --extract --directory $copy
+    set -l copy_status $pipestatus
+    builtin cd $copy
+    gitleaks dir . -v --redact
     set -l files_status $status
+    builtin cd $start
+    rm -rf $copy
+    # find (2nd) also fails on tracked files that were deleted, which is harmless
+    if test $copy_status[1] -ne 0 -o $copy_status[3] -ne 0 -o $copy_status[4] -ne 0
+        echo "  Some files could not be read, so this scan is incomplete." >&2
+        set files_status 1
+    end
 
     # Remotes: a token in the URL is stored in plain text in .git/config,
     # and an HTTPS remote means pushes don't use your SSH key.
@@ -39,5 +61,5 @@ function gitleaks-audit --description "Scan the current git repo (history and wo
         echo "Gitleaks reported leaks or errors, or a remote holds credentials." >&2
         return 1
     end
-    echo "Audit finished: no leaks found."
+    echo "Audit finished: no leaks in the history, in files git could commit, or in the remotes."
 end

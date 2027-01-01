@@ -18,34 +18,47 @@ abbr -a psf 'ps auxf'
 # in config.fish
 test -f ~/.config/fish/secrets.fish; and source ~/.config/fish/secrets.fish
 
-# Better general-purpose defaults
-alias rgd 'rg --hidden --follow --smart-case'
 
-# Like rgd, but only show matching lines (less noisy in some cases)
-alias rgs 'rgd --line-number'
+# ──────────────────────────────────────────────────────────────────────
+# ripgrep (rg) – handy aliases for everyday searches
+# ──────────────────────────────────────────────────────────────────────
 
-# Search only tracked/code files in git repo (ignores .gitignore + vendor-y stuff via git)
-# (rg still respects .gitignore; this just scopes to the repo)
-alias rgg 'rgd --glob "!{node_modules,target,.venv,dist,build}/*"'
+# 1. Default “smart” ripgrep – case‑insensitive unless the pattern has caps
+alias rg='rg --smart-case -n -w -i'
 
-# Search whole repo but ignore binary files (rg already skips many, this is explicit)
-alias rgb 'rgd --text'
+# 2. Search all files but show file names only (no line numbers)
+alias rga='rg --no-line-number'
 
-# Fast “find where it’s used” (JS/TS-ish examples; adjust globs as you like)
-alias rguse 'rgd --type-add "src:*.{js,jsx,ts,tsx}" --type src'
+# 3. Use PCRE2 (full Perl‑compatible regex) syntax
+alias rgp='rg --pcre2'
 
-# Show filenames only (useful for quick triage)
-alias rgf 'rgd --files-with-matches'
+# 4. General‑purpose defaults (hidden files, follow symlinks, smart‑case)
+alias rgd='rg --hidden --follow --smart-case'
 
-# Quick TODO/FIXME hunt
-alias rgt 'rgd "(TODO|FIXME|BUG):"'
+# 5. Same as rgd, but show line numbers for each match
+alias rgs='rgd --line-number'
 
-# Case-insensitive search except when the query has uppercase (smart-case already does this)
-# (This alias is mostly here if you want *force* ignore-case behavior.)
-alias rgi 'rg --hidden --follow --ignore-case'
+# 6. Search only tracked/code files in a git repo
+#    (rg still respects .gitignore; this just scopes to the repo)
+alias rgg='rgd --glob "!{node_modules,target,.venv,dist,build}/*"'
 
-# If you want “all files including gitignored” but still skip binaries
-alias rgal 'rg --hidden --follow --no-ignore-vcs --text'
+# 7. Search whole repo but ignore binary files (rg already skips many, this is explicit)
+alias rgb='rgd --text'
+
+# 8. Fast “find where it’s used” (JS/TS examples – tweak globs to your stack)
+alias rguse='rgd --type-add "src:*.{js,jsx,ts,tsx}" --type src'
+
+# 9. Show filenames only (useful for quick triage)
+alias rgf='rgd --files-with-matches'
+
+#10. Quick TODO/FIXME/BUG hunt
+alias rgt='rgd "(TODO|FIXME|BUG):"'
+
+#11. Force ignore‑case (overrides smart‑case if you really want it)
+alias rgi='rg --hidden --follow --ignore-case'
+
+#12. “All files, including git‑ignored ones, but skip binaries”
+alias rgal='rg --hidden --follow --no-ignore-vcs --text'
 
 # zoxide initialization for Fish
 zoxide init --cmd cd fish | source

@@ -7,13 +7,10 @@ eval "$(starship init zsh)"
 export EDITOR="nvim"
 export SUDO_EDITOR="$EDITOR"
 
-# alternative zsh configuration CashyOS
-# source ~/.cachyos-config.zsh
-
 # Citrix Workspace - ICAClient
 export ICAROOT="$HOME/ICAClient/linuxx64"
 
-# Yazi browser integratiop
+# Yazi - Terminal file-manager integration
 function y() {
         local tmp cwd; tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
         command yazi "$@" --cwd-file="$tmp"
